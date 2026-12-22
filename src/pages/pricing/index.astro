@@ -1,0 +1,129 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import models from "../../data/api-models.json";
+
+const description = "Browse eight AI model pricing guides with input, cached-input, output, and batch rates. Compare verification dates and monthly cost examples for every model.";
+const faqs = [
+  {
+    question: "How are API rates displayed?",
+    answer: "Rates are shown in US dollars per one million tokens, with cached input and batch discounts listed separately where available in the model data.",
+  },
+  {
+    question: "When were these model prices last verified?",
+    answer: "Each model row shows its own source verification date. Providers can update pricing at any time, so confirm current rates before budgeting.",
+  },
+  {
+    question: "How can I estimate a monthly API bill?",
+    answer: "Use the LLM cost calculator to enter usage assumptions, cached-token rates, and batch pricing, then compare estimates across the listed models.",
+  },
+];
+const schema = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: "AI API model pricing directory",
+    url: "https://tokenmath.dev/pricing/",
+    description,
+    dateModified: models.map((model) => model.lastVerified).sort().at(-1),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://tokenmath.dev/" },
+      { "@type": "ListItem", position: 2, name: "API Pricing", item: "https://tokenmath.dev/pricing/" },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  },
+];
+---
+
+<BaseLayout title="LLM API Pricing Directory: Rates by Model | TokenMath.dev" description={description} schema={schema}>
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <nav class="mb-7 flex items-center gap-2 text-xs text-zinc-500" aria-label="Breadcrumb">
+      <a class="transition-colors hover:text-zinc-200" href="/">Home</a><span aria-hidden="true">/</span>
+      <span aria-current="page" class="text-zinc-300">Pricing</span>
+    </nav>
+    <header class="mb-7 max-w-3xl">
+      <p class="font-mono text-[10px] font-medium tracking-[0.16em] text-orange-300">MODEL PRICING DIRECTORY · {models.length} MODELS</p>
+      <h1 class="mt-2 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl">AI API Pricing by Model</h1>
+      <p class="mt-3 max-w-[62ch] text-sm leading-6 text-zinc-400">{description}</p>
+      <a href="/tools/llm-cost-calculator/" class="mt-5 inline-flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2.5 text-xs font-semibold text-[#08080A] transition-colors hover:bg-orange-400">Estimate monthly spend <span aria-hidden="true">→</span></a>
+    </header>
+    <div class="surface-card overflow-x-auto rounded-2xl">
+      <table class="w-full min-w-[58rem] text-left text-sm">
+        <thead class="border-b border-white/[0.08] text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+          <tr>
+            <th scope="col" class="px-5 py-4"><button class="sort-button" data-sort-key="name" data-sort-type="text" aria-sort="ascending">Model ↕</button></th>
+            <th scope="col" class="px-5 py-4"><button class="sort-button" data-sort-key="provider" data-sort-type="text">Provider ↕</button></th>
+            <th scope="col" class="px-5 py-4 text-right"><button class="sort-button" data-sort-key="input" data-sort-type="number">Input / 1M ↕</button></th>
+            <th scope="col" class="px-5 py-4 text-right"><button class="sort-button" data-sort-key="cached" data-sort-type="number">Cached / 1M ↕</button></th>
+            <th scope="col" class="px-5 py-4 text-right"><button class="sort-button" data-sort-key="output" data-sort-type="number">Output / 1M ↕</button></th>
+            <th scope="col" class="px-5 py-4 text-right">Batch</th>
+            <th scope="col" class="px-5 py-4 text-right">Context</th>
+            <th scope="col" class="px-5 py-4 text-right">Verified</th>
+          </tr>
+        </thead>
+        <tbody id="pricing-rows" class="divide-y divide-white/[0.05]">
+          {models.map((model) => (
+            <tr
+              data-name={model.name}
+              data-provider={model.provider}
+              data-input={model.inputPer1M}
+              data-cached={model.cachedInputPer1M}
+              data-output={model.outputPer1M}
+            >
+              <th scope="row" class="px-5 py-4 font-medium text-white"><a class="transition-colors hover:text-orange-300" href={`/pricing/${model.slug}/`}>{model.name}</a></th>
+              <td class="px-5 py-4 text-zinc-400">{model.provider}</td>
+              <td class="mono-metric px-5 py-4 text-right tabular-nums text-zinc-200">${model.inputPer1M}</td>
+              <td class="mono-metric px-5 py-4 text-right tabular-nums text-zinc-300">${model.cachedInputPer1M}</td>
+              <td class="mono-metric px-5 py-4 text-right tabular-nums text-zinc-200">${model.outputPer1M}</td>
+              <td class="mono-metric px-5 py-4 text-right tabular-nums text-zinc-300">{Math.round(model.batchDiscount * 100)}%</td>
+              <td class="mono-metric px-5 py-4 text-right tabular-nums text-zinc-400">{new Intl.NumberFormat("en-US").format(model.contextWindow)}</td>
+              <td class="mono-metric px-5 py-4 text-right tabular-nums text-zinc-500">{model.lastVerified}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <section class="mt-12" aria-labelledby="faq-heading">
+      <h2 id="faq-heading" class="text-xl font-semibold tracking-[-0.025em] text-white">API pricing questions</h2>
+      <div class="mt-4 space-y-2">
+        {faqs.map(({ question, answer }) => (
+          <details class="surface-card rounded-xl px-5 py-4">
+            <summary class="cursor-pointer text-sm font-medium text-zinc-100 marker:text-orange-400">{question}</summary>
+            <p class="mt-3 max-w-[74ch] text-xs leading-6 text-zinc-400">{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+  <script is:inline>
+    const pricingRows = document.querySelector("#pricing-rows");
+    const sortButtons = [...document.querySelectorAll("[data-sort-key]")];
+    sortButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.sortKey;
+        const isAscending = button.getAttribute("aria-sort") !== "ascending";
+        const type = button.dataset.sortType;
+        const rows = [...pricingRows.rows].sort((left, right) => {
+          const a = left.dataset[key];
+          const b = right.dataset[key];
+          const comparison = type === "number" ? Number(a) - Number(b) : a.localeCompare(b);
+          return isAscending ? comparison : -comparison;
+        });
+        pricingRows.replaceChildren(...rows);
+        sortButtons.forEach((item) => item.removeAttribute("aria-sort"));
+        button.setAttribute("aria-sort", isAscending ? "ascending" : "descending");
+      });
+    });
+  </script>
+</BaseLayout>

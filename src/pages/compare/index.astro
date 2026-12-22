@@ -1,0 +1,96 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import models from "../../data/api-models.json";
+
+const sortedModels = [...models].sort((a, b) => a.slug.localeCompare(b.slug));
+const comparisons = [];
+for (let left = 0; left < sortedModels.length; left += 1) {
+  for (let right = left + 1; right < sortedModels.length; right += 1) {
+    const first = sortedModels[left];
+    const second = sortedModels[right];
+    comparisons.push({
+      first,
+      second,
+      href: `/compare/${first.slug}-vs-${second.slug}/`,
+    });
+  }
+}
+const description = `Browse all ${comparisons.length} pairwise AI API cost comparisons. Compare published input, cached-input, output, and context rates, then estimate your own monthly usage.`;
+const faqs = [
+  {
+    question: "How are the model pairs selected?",
+    answer: "The directory generates one comparison for every unique pair of API models and sorts model slugs alphabetically so each pair has one canonical route.",
+  },
+  {
+    question: "Are comparison costs exact bills?",
+    answer: "No. The cost examples use the same illustrative workload on each page; actual bills depend on provider billing, prompt caching, batch eligibility, and output usage.",
+  },
+  {
+    question: "Where can I estimate a custom workload?",
+    answer: "Use the LLM cost calculator to enter active users, requests, tokens, cache hits, and batch pricing for a personalized estimate.",
+  },
+];
+const schema = [
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "AI model API cost comparisons",
+    url: "https://tokenmath.dev/compare/",
+    description,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://tokenmath.dev/" },
+      { "@type": "ListItem", position: 2, name: "Model Comparisons", item: "https://tokenmath.dev/compare/" },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  },
+];
+---
+
+<BaseLayout title="AI Model API Cost Comparisons | TokenMath.dev" description={description} schema={schema}>
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <nav class="mb-7 flex items-center gap-2 text-xs text-zinc-500" aria-label="Breadcrumb">
+      <a class="transition-colors hover:text-zinc-200" href="/">Home</a><span aria-hidden="true">/</span>
+      <span aria-current="page" class="text-zinc-300">Model Comparisons</span>
+    </nav>
+    <header class="mb-8 max-w-3xl">
+      <p class="font-mono text-[10px] font-medium tracking-[0.16em] text-orange-300">PAIRWISE MODEL DIRECTORY · {comparisons.length} COMPARISONS</p>
+      <h1 class="mt-2 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl">AI Model API Cost Comparisons</h1>
+      <p class="mt-3 max-w-[62ch] text-sm leading-6 text-zinc-400">{description}</p>
+      <a href="/tools/llm-cost-calculator/" class="mt-5 inline-flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2.5 text-xs font-semibold text-[#08080A] transition-colors hover:bg-orange-400">Estimate your API usage <span aria-hidden="true">→</span></a>
+    </header>
+    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="All unique model comparisons">
+      {comparisons.map(({ first, second, href }) => (
+        <a href={href} class="surface-card surface-card-hover group rounded-xl p-4">
+          <span class="font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500">{first.provider} vs {second.provider}</span>
+          <span class="mt-2 flex items-center justify-between gap-3 text-sm font-medium text-zinc-100">
+            <span>{first.name} <span class="text-zinc-600">vs</span> {second.name}</span>
+            <span aria-hidden="true" class="shrink-0 text-zinc-600 transition-colors group-hover:text-orange-300">↗</span>
+          </span>
+        </a>
+      ))}
+    </section>
+    <section class="mt-12" aria-labelledby="faq-heading">
+      <h2 id="faq-heading" class="text-xl font-semibold tracking-[-0.025em] text-white">Model comparison questions</h2>
+      <div class="mt-4 space-y-2">
+        {faqs.map(({ question, answer }) => (
+          <details class="surface-card rounded-xl px-5 py-4">
+            <summary class="cursor-pointer text-sm font-medium text-zinc-100 marker:text-orange-400">{question}</summary>
+            <p class="mt-3 max-w-[74ch] text-xs leading-6 text-zinc-400">{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+</BaseLayout>

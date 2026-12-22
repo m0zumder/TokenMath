@@ -1,0 +1,32 @@
+# TokenMath.dev
+
+TokenMath.dev provides practical tools for estimating AI token costs and local model memory requirements.
+
+## Core tools
+
+- [LLM Cost Calculator](https://tokenmath.dev/tools/llm-cost-calculator/): Estimate monthly API spend from usage, caching, and batch discounts.
+- [Token Counter](https://tokenmath.dev/tools/token-counter/): Count tokens in prompts before sending them to a model.
+- [VRAM Calculator](https://tokenmath.dev/tools/vram-calculator/): Estimate GPU memory requirements for running open-weight models.
+
+## Directory hubs
+
+- [API pricing directory](https://tokenmath.dev/pricing/): Browse per-model input, cached-input, output, and batch rates.
+- [Model comparison directory](https://tokenmath.dev/compare/): Compare hosted model pricing side-by-side.
+- [Local model VRAM directory](https://tokenmath.dev/vram/): Browse quantization and context-dependent memory estimates.
+- [GPU compatibility directory](https://tokenmath.dev/can-it-run/): Check every supported local model against listed GPUs.
+
+## Example model guides
+
+- [GPT-4o pricing](https://tokenmath.dev/pricing/gpt-4o/): Rates, request scenarios, and model comparisons.
+- [Llama 3.1 8B VRAM guide](https://tokenmath.dev/vram/llama-3-1-8b/): Quantization and context-length memory estimates.
+- [RTX 4090 + Llama 3.1 8B compatibility](https://tokenmath.dev/can-it-run/rtx-4090/llama-3-1-8b/): GPU memory compatibility and alternatives.
+- Per-model pricing, VRAM, and GPU compatibility pages are statically generated from the model and hardware data.
+
+## Estimation notes
+
+- Token counts are estimates; provider tokenizers and SDKs are authoritative for exact billing.
+- API rates and local model memory calculations are illustrative and include stated assumptions on each page.
+
+## Sitemap
+
+https://tokenmath.dev/sitemap-index.xml

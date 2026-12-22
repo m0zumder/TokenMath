@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Page Not Found | TokenMath.dev";
+const description = "The requested TokenMath.dev page could not be found. Continue to the AI cost, token counting, and local model VRAM tools.";
+---
+
+<BaseLayout title={title} description={description} robots="noindex, follow">
+  <main class="mx-auto flex min-h-[65vh] max-w-7xl items-center px-4 py-16 sm:px-6 lg:px-8">
+    <section class="hero-grid w-full rounded-3xl border border-white/[0.08] bg-white/[0.025] px-6 py-14 text-center sm:px-12">
+      <p class="font-mono text-xs font-semibold tracking-[0.18em] text-orange-300">404 · PAGE NOT FOUND</p>
+      <h1 class="mt-4 text-4xl font-semibold tracking-[-0.04em] text-white sm:text-6xl">This route doesn’t exist.</h1>
+      <p class="mx-auto mt-5 max-w-[56ch] text-sm leading-7 text-zinc-400">The page may have moved, or the URL may be mistyped. Start with a calculator or browse the model directories.</p>
+      <nav aria-label="Explore TokenMath" class="mt-8 flex flex-wrap justify-center gap-3">
+        <a class="rounded-full border border-orange-400/30 bg-orange-500/10 px-4 py-2.5 text-sm font-medium text-orange-200 transition-colors hover:bg-orange-500/15" href="/">Home</a>
+        <a class="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-orange-400/30 hover:text-orange-200" href="/tools/llm-cost-calculator/">Cost calculator</a>
+        <a class="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-orange-400/30 hover:text-orange-200" href="/tools/token-counter/">Token counter</a>
+        <a class="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-orange-400/30 hover:text-orange-200" href="/tools/vram-calculator/">VRAM calculator</a>
+        <a class="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-orange-400/30 hover:text-orange-200" href="/pricing/">API pricing</a>
+        <a class="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-orange-400/30 hover:text-orange-200" href="/compare/">Model comparisons</a>
+        <a class="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-orange-400/30 hover:text-orange-200" href="/vram/">VRAM guides</a>
+        <a class="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-orange-400/30 hover:text-orange-200" href="/can-it-run/">GPU compatibility</a>
+      </nav>
+    </section>
+  </main>
+</BaseLayout>

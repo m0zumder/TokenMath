@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "llama-3-1-8b",
+    "name": "Llama 3.1 8B",
+    "provider": "Meta",
+    "totalParamsB": 8,
+    "activeParamsB": 8,
+    "layers": 32,
+    "kvHeads": 8,
+    "headDim": 128
+  },
+  {
+    "slug": "llama-3-1-70b",
+    "name": "Llama 3.1 70B",
+    "provider": "Meta",
+    "totalParamsB": 70,
+    "activeParamsB": 70,
+    "layers": 80,
+    "kvHeads": 8,
+    "headDim": 128
+  },
+  {
+    "slug": "qwen3-8b",
+    "name": "Qwen3 8B",
+    "provider": "Alibaba",
+    "totalParamsB": 8,
+    "activeParamsB": 8,
+    "layers": 36,
+    "kvHeads": 4,
+    "headDim": 128
+  },
+  {
+    "slug": "qwen3-30b-a3b",
+    "name": "Qwen3 30B-A3B",
+    "provider": "Alibaba",
+    "totalParamsB": 30,
+    "activeParamsB": 3,
+    "layers": 48,
+    "kvHeads": 4,
+    "headDim": 128
+  },
+  {
+    "slug": "deepseek-r1-distill-qwen-32b",
+    "name": "DeepSeek R1 Distill Qwen 32B",
+    "provider": "DeepSeek",
+    "totalParamsB": 32,
+    "activeParamsB": 32,
+    "layers": 64,
+    "kvHeads": 8,
+    "headDim": 128
+  },
+  {
+    "slug": "mixtral-8x7b",
+    "name": "Mixtral 8x7B",
+    "provider": "Mistral AI",
+    "totalParamsB": 46.7,
+    "activeParamsB": 12.9,
+    "layers": 32,
+    "kvHeads": 8,
+    "headDim": 128
+  }
+]

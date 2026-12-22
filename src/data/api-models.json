@@ -1,0 +1,90 @@
+[
+  {
+    "slug": "gpt-4o",
+    "name": "GPT-4o",
+    "provider": "OpenAI",
+    "inputPer1M": 2.5,
+    "cachedInputPer1M": 1.25,
+    "outputPer1M": 10,
+    "batchDiscount": 0.5,
+    "contextWindow": 128000,
+    "lastVerified": "2025-06-01"
+  },
+  {
+    "slug": "gpt-4o-mini",
+    "name": "GPT-4o mini",
+    "provider": "OpenAI",
+    "inputPer1M": 0.15,
+    "cachedInputPer1M": 0.075,
+    "outputPer1M": 0.6,
+    "batchDiscount": 0.5,
+    "contextWindow": 128000,
+    "lastVerified": "2025-06-01"
+  },
+  {
+    "slug": "o3",
+    "name": "o3",
+    "provider": "OpenAI",
+    "inputPer1M": 2,
+    "cachedInputPer1M": 0.5,
+    "outputPer1M": 8,
+    "batchDiscount": 0.5,
+    "contextWindow": 200000,
+    "lastVerified": "2025-06-01"
+  },
+  {
+    "slug": "claude-sonnet-4",
+    "name": "Claude Sonnet 4",
+    "provider": "Anthropic",
+    "inputPer1M": 3,
+    "cachedInputPer1M": 0.3,
+    "outputPer1M": 15,
+    "batchDiscount": 0.5,
+    "contextWindow": 200000,
+    "lastVerified": "2025-06-01"
+  },
+  {
+    "slug": "claude-3-5-haiku",
+    "name": "Claude 3.5 Haiku",
+    "provider": "Anthropic",
+    "inputPer1M": 0.8,
+    "cachedInputPer1M": 0.08,
+    "outputPer1M": 4,
+    "batchDiscount": 0.5,
+    "contextWindow": 200000,
+    "lastVerified": "2025-06-01"
+  },
+  {
+    "slug": "gemini-2-5-pro",
+    "name": "Gemini 2.5 Pro",
+    "provider": "Google",
+    "inputPer1M": 1.25,
+    "cachedInputPer1M": 0.125,
+    "outputPer1M": 10,
+    "batchDiscount": 0.5,
+    "contextWindow": 1000000,
+    "lastVerified": "2025-06-01"
+  },
+  {
+    "slug": "gemini-2-5-flash",
+    "name": "Gemini 2.5 Flash",
+    "provider": "Google",
+    "inputPer1M": 0.15,
+    "cachedInputPer1M": 0.0375,
+    "outputPer1M": 0.6,
+    "batchDiscount": 0.5,
+    "contextWindow": 1000000,
+    "lastVerified": "2025-06-01"
+  },
+  {
+    "slug": "deepseek-v3",
+    "name": "DeepSeek V3",
+    "provider": "DeepSeek",
+    "inputPer1M": 0.27,
+    "cachedInputPer1M": 0.07,
+    "outputPer1M": 1.1,
+    "batchDiscount": 0.5,
+    "contextWindow": 64000,
+    "lastVerified": "2025-06-01"
+  }
+]

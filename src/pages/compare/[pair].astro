@@ -1,0 +1,190 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import models from "../../data/api-models.json";
+
+const defaultUsage = { mau: 10000, calls: 20, input: 1500, output: 500, cache: 0 };
+
+function monthlyCost(model) {
+  const calls = defaultUsage.mau * defaultUsage.calls;
+  return (
+    (calls * defaultUsage.input * model.inputPer1M +
+      calls * defaultUsage.output * model.outputPer1M) /
+    1000000
+  );
+}
+
+export function getStaticPaths() {
+  const sortedModels = [...models].sort((a, b) => a.slug.localeCompare(b.slug));
+  const paths = [];
+  for (let left = 0; left < sortedModels.length; left += 1) {
+    for (let right = left + 1; right < sortedModels.length; right += 1) {
+      const first = sortedModels[left];
+      const second = sortedModels[right];
+      paths.push({
+        params: { pair: `${first.slug}-vs-${second.slug}` },
+        props: { first, second },
+      });
+    }
+  }
+  return paths;
+}
+
+const { first, second } = Astro.props;
+const cheaper = monthlyCost(first) <= monthlyCost(second) ? first : second;
+const pricier = cheaper.slug === first.slug ? second : first;
+const verdictBase = `${cheaper.name} costs less than ${pricier.name} for this workload. Choose it to save, unless the alternative's quality, speed, or context justify its premium. Compare cache and batch effects, verify rates, and benchmark representative prompts before switching.`;
+const verdictPadding: Record<number, string> = {
+  1: "Test.",
+  2: "Test first.",
+  3: "Test your traffic.",
+  4: "Test with your traffic.",
+  5: "Test against your traffic first.",
+};
+const remainingWords = 40 - verdictBase.trim().split(/\s+/).length;
+const verdict = `${verdictBase} ${verdictPadding[remainingWords] ?? ""}`.trim();
+const verdictWordCount = verdict.trim().split(/\s+/).length;
+if (verdictWordCount !== 40) {
+  throw new Error(`Comparison verdict must contain exactly 40 words; found ${verdictWordCount}.`);
+}
+
+const formatSlug = (slug: string) => slug.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join(" ");
+const titleBase = `${formatSlug(first.slug)} vs ${formatSlug(second.slug)} Pricing | TokenMath.dev`;
+const title = titleBase.length < 45 ? titleBase.replace(" Pricing |", " Pricing Comparison |") : titleBase;
+const description = `Compare ${first.name} and ${second.name} API token rates, context limits, and verified dates. Review estimated monthly costs before choosing a model.`;
+const relatedComparisons = models
+  .filter((model) => model.slug !== first.slug && model.slug !== second.slug)
+  .slice(0, 4)
+  .map((model) => {
+    const [a, b] = [first, model].sort((left, right) => left.slug.localeCompare(right.slug));
+    return { name: `${a.name} vs ${b.name}`, href: `/compare/${a.slug}-vs-${b.slug}/` };
+  });
+const faqs = [
+  {
+    question: `Which is cheaper, ${first.name} or ${second.name}?`,
+    answer: `${cheaper.name} has the lower estimate for the illustrative workload shown. Your result may change with prompt caching, batch eligibility, and the number of input and output tokens.`,
+  },
+  {
+    question: "What pricing data is compared?",
+    answer: `${first.name} and ${second.name} input, cached-input, output, context, and verification dates are shown side by side. Confirm rates with each provider before budgeting.`,
+  },
+  {
+    question: "How can I compare my own usage?",
+    answer: "Open the LLM cost calculator to enter your monthly active users, calls, token counts, cache hit rate, and batch pricing.",
+  },
+];
+const schema = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: title,
+    url: `https://tokenmath.dev/compare/${first.slug}-vs-${second.slug}/`,
+    description,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://tokenmath.dev/" },
+      { "@type": "ListItem", position: 2, name: "Model Comparisons", item: "https://tokenmath.dev/compare/" },
+      { "@type": "ListItem", position: 3, name: `${first.name} vs ${second.name}`, item: `https://tokenmath.dev/compare/${first.slug}-vs-${second.slug}/` },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} schema={schema}>
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <nav class="mb-7 flex items-center gap-2 text-xs text-zinc-500" aria-label="Breadcrumb">
+      <a class="transition-colors hover:text-zinc-200" href="/">Home</a><span aria-hidden="true">/</span>
+      <a class="transition-colors hover:text-zinc-200" href="/compare/">Comparisons</a><span aria-hidden="true">/</span>
+      <span aria-current="page" class="text-zinc-300">Comparison</span>
+    </nav>
+    <header class="mb-7">
+      <p class="font-mono text-[10px] font-medium tracking-[0.16em] text-zinc-500">MODEL COMPARISON · API PRICING</p>
+      <h1 class="mt-2 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl">{first.name} vs {second.name}</h1>
+    </header>
+    <section class="verdict-callout rounded-xl p-5 sm:p-7" aria-labelledby="verdict-heading">
+      <p id="verdict-heading" class="font-mono text-[10px] font-semibold tracking-[0.15em] text-orange-300">DIRECT VERDICT · 40 WORDS</p>
+      <p class="mt-3 max-w-[74ch] text-sm leading-7 text-zinc-200 sm:text-base">{verdict}</p>
+      <p class="mono-metric mt-4 text-xs tabular-nums text-zinc-500">
+        Illustrative usage: 10,000 users × 20 calls/month, 1,500 input tokens and 500 output tokens per call.
+        Estimated monthly spend: {cheaper.name} {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(monthlyCost(cheaper))}
+        vs {pricier.name} {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(monthlyCost(pricier))}.
+      </p>
+      <p class="mt-3 text-[11px] text-zinc-500">Rates last verified: <time datetime={first.lastVerified}>{first.lastVerified}</time> / <time datetime={second.lastVerified}>{second.lastVerified}</time>.</p>
+    </section>
+
+    <section class="surface-card mt-7 overflow-hidden rounded-2xl" aria-labelledby="pricing-heading">
+      <div class="border-b border-white/[0.06] px-5 py-4 sm:px-6">
+        <h2 id="pricing-heading" class="text-base font-semibold text-white">Published API pricing</h2>
+        <p class="mt-1 text-xs text-zinc-500">USD per 1 million tokens · confirm current rates with the provider</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[42rem] text-left text-sm">
+          <thead class="bg-white/[0.015] text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+            <tr>
+              <th scope="col" class="px-6 py-4 font-medium">Model</th>
+              <th scope="col" class="px-6 py-4 text-right font-medium">Input</th>
+              <th scope="col" class="px-6 py-4 text-right font-medium">Cached input</th>
+              <th scope="col" class="px-6 py-4 text-right font-medium">Output</th>
+              <th scope="col" class="px-6 py-4 text-right font-medium">Context</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/[0.05]">
+            {[first, second].map((model) => (
+              <tr>
+                <th scope="row" class="px-6 py-5 font-medium text-zinc-100">
+                  <a href={`/pricing/${model.slug}/`} class="transition-colors hover:text-orange-300">{model.name}</a><span class="mt-1 block text-[10px] font-normal text-zinc-500">{model.provider}</span>
+                </th>
+                <td class="mono-metric px-6 py-5 text-right font-mono tabular-nums text-zinc-300">${model.inputPer1M.toFixed(2)}</td>
+                <td class="mono-metric px-6 py-5 text-right font-mono tabular-nums text-zinc-300">
+                  ${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(model.cachedInputPer1M)}
+                </td>
+                <td class="mono-metric px-6 py-5 text-right font-mono tabular-nums text-zinc-300">${model.outputPer1M.toFixed(2)}</td>
+                <td class="mono-metric px-6 py-5 text-right font-mono tabular-nums text-zinc-400">{new Intl.NumberFormat("en-US").format(model.contextWindow)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="px-6 py-4 text-[10px] text-zinc-500">
+        Batch API discount: 50% for both listed models. Last verified: {first.lastVerified} / {second.lastVerified}.
+      </p>
+    </section>
+    <nav class="mt-5 flex flex-wrap gap-2" aria-label="Model pricing pages">
+      <a class="rounded-full border border-white/[0.09] bg-white/[0.035] px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-orange-500/35 hover:text-orange-200" href={`/pricing/${first.slug}/`}>{first.name} pricing</a>
+      <a class="rounded-full border border-white/[0.09] bg-white/[0.035] px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-orange-500/35 hover:text-orange-200" href={`/pricing/${second.slug}/`}>{second.name} pricing</a>
+    </nav>
+    <a class="mt-5 inline-flex items-center gap-2 text-sm font-medium text-zinc-300 transition-colors hover:text-orange-300" href="/tools/llm-cost-calculator/">
+      Estimate your own usage <span aria-hidden="true">→</span>
+    </a>
+    <section class="mt-10" aria-labelledby="related-heading">
+      <h2 id="related-heading" class="text-xl font-semibold tracking-[-0.025em] text-white">Related model comparisons</h2>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {relatedComparisons.map(({ name, href }) => (
+          <a href={href} class="rounded-full border border-white/[0.09] bg-white/[0.035] px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-orange-500/35 hover:text-orange-200">{name}</a>
+        ))}
+      </div>
+    </section>
+    <section class="mt-12" aria-labelledby="faq-heading">
+      <h2 id="faq-heading" class="text-xl font-semibold tracking-[-0.025em] text-white">API comparison questions</h2>
+      <div class="mt-4 space-y-2">
+        {faqs.map(({ question, answer }) => (
+          <details class="surface-card rounded-xl px-5 py-4">
+            <summary class="cursor-pointer text-sm font-medium text-zinc-100 marker:text-orange-400">{question}</summary>
+            <p class="mt-3 max-w-[74ch] text-xs leading-6 text-zinc-400">{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+</BaseLayout>

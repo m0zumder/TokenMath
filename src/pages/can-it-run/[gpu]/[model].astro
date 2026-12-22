@@ -1,0 +1,268 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import models from "../../../data/local-models.json";
+import gpus from "../../../data/gpus.json";
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const gpu of gpus) {
+    for (const model of models) {
+      paths.push({ params: { gpu: gpu.slug, model: model.slug }, props: { gpu, model } });
+    }
+  }
+  return paths;
+}
+
+const { gpu, model } = Astro.props;
+const quantLabel = "Q4_K_M";
+const bitsPerWeight = 4.5;
+const contextLength = 8192;
+const batchSize = 1;
+const kvBytes = 2;
+const overheadGiB = 1.5;
+const weightsGiB = (model.totalParamsB * 1e9 * (bitsPerWeight / 8) * 1.08) / 1073741824;
+const kvCacheGiB =
+  (2 * model.layers * model.kvHeads * model.headDim * contextLength * batchSize * kvBytes) / 1073741824;
+const totalGiB = weightsGiB + kvCacheGiB + overheadGiB;
+const fits = totalGiB <= gpu.memoryGb;
+const verdict = fits
+  ? "Yes. At this modeled configuration, estimated memory fits within the selected GPU's listed capacity. Weights use total parameter count; KV cache scales with context and concurrency. Reserve extra headroom for runtime variation, display use, and other processes before deploying locally."
+  : "No. At this modeled configuration, estimated memory does not fit within selected GPU capacity. Weights use total parameter count; KV cache scales with context and concurrency. Reserve extra headroom for runtime variation, display use, and other processes before deploying locally.";
+if (verdict.trim().split(/\s+/).length !== 40) {
+  throw new Error(`Compatibility verdict for ${gpu.slug}/${model.slug} must contain exactly 40 words.`);
+}
+
+function estimate(modelCandidate, gpuCandidate) {
+  const weights = (modelCandidate.totalParamsB * 1e9 * (bitsPerWeight / 8) * 1.08) / 1073741824;
+  const kv =
+    (2 * modelCandidate.layers * modelCandidate.kvHeads * modelCandidate.headDim * contextLength * batchSize * kvBytes) /
+    1073741824;
+  return weights + kv + overheadGiB;
+}
+
+const alternatives = gpus
+  .flatMap((gpuCandidate) =>
+    models.map((modelCandidate) => {
+      const sameModelLargerGpu =
+        modelCandidate.slug === model.slug && gpuCandidate.memoryGb > gpu.memoryGb;
+      const smallerModelSameGpu =
+        gpuCandidate.slug === gpu.slug && modelCandidate.totalParamsB < model.totalParamsB;
+      const estimatedGiB = estimate(modelCandidate, gpuCandidate);
+      const fitsCandidate = estimatedGiB <= gpuCandidate.memoryGb;
+      const preference = sameModelLargerGpu ? 0 : smallerModelSameGpu ? 1 : 2;
+      return {
+        gpu: gpuCandidate,
+        model: modelCandidate,
+        estimatedGiB,
+        fitsCandidate,
+        sameModelLargerGpu,
+        smallerModelSameGpu,
+        preference,
+      };
+    }),
+  )
+  .filter((candidate) => candidate.gpu.slug !== gpu.slug || candidate.model.slug !== model.slug)
+  .sort((a, b) => {
+    const fitPriority = Number(b.fitsCandidate) - Number(a.fitsCandidate);
+    if (fitPriority !== 0) return fitPriority;
+    if (a.preference !== b.preference) return a.preference - b.preference;
+    const headroomA = Math.abs(a.estimatedGiB / a.gpu.memoryGb - 0.75);
+    const headroomB = Math.abs(b.estimatedGiB / b.gpu.memoryGb - 0.75);
+    return headroomA - headroomB;
+  })
+  .slice(0, 3);
+const otherGpus = gpus.filter((candidate) => candidate.slug !== gpu.slug);
+const otherModels = models.filter((candidate) => candidate.slug !== model.slug);
+
+const description = `Check ${model.name} on ${gpu.name} at Q4_K_M and 8K, including FP16 KV cache and overhead. Review GPU memory totals and alternatives.`;
+const seoModelName = model.name.replace("DeepSeek R1 Distill Qwen 32B", "DeepSeek 32B");
+const seoGpuName = gpu.name.replace("Mac M4 Max", "M4 Max").replace("Mac M4", "M4");
+const title = `Can ${seoModelName} run on ${seoGpuName}? VRAM fit | TokenMath.dev`;
+const faqs = [
+  {
+    question: `Does ${model.name} fit on ${gpu.name}?`,
+    answer: `${fits ? "Yes" : "No"} under the listed assumptions. The estimate is ${totalGiB.toFixed(2)} GiB versus ${gpu.memoryGb} GiB of listed GPU memory; leave headroom for the runtime and other processes.`,
+  },
+  {
+    question: "What is included in the memory estimate?",
+    answer: "The estimate includes Q4_K_M weights calculated from total parameters, an 8K FP16 KV cache at batch one, and 1.5 GiB of runtime overhead.",
+  },
+  {
+    question: "What can I change if the model does not fit?",
+    answer: "Try a lower-bit weight format, a shorter context, a smaller batch size, or a supported multi-GPU setup. These changes trade memory use against quality or throughput.",
+  },
+];
+const schema = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: `Can ${model.name} Run on ${gpu.name}?`,
+    url: `https://tokenmath.dev/can-it-run/${gpu.slug}/${model.slug}/`,
+    description,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://tokenmath.dev/" },
+      { "@type": "ListItem", position: 2, name: "GPU Compatibility", item: "https://tokenmath.dev/can-it-run/" },
+      { "@type": "ListItem", position: 3, name: `${gpu.name} + ${model.name}`, item: `https://tokenmath.dev/can-it-run/${gpu.slug}/${model.slug}/` },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} schema={schema}>
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <nav class="mb-7 flex items-center gap-2 text-xs text-zinc-500" aria-label="Breadcrumb">
+      <a class="transition-colors hover:text-zinc-200" href="/">Home</a><span aria-hidden="true">/</span>
+      <a class="transition-colors hover:text-zinc-200" href="/can-it-run/">GPU Compatibility</a><span aria-hidden="true">/</span>
+      <span aria-current="page" class="text-zinc-300">{gpu.name} · {model.name}</span>
+    </nav>
+    <header class="mb-7">
+      <p class="font-mono text-[10px] font-medium tracking-[0.16em] text-zinc-500">GPU COMPATIBILITY · {quantLabel} · 8K CONTEXT</p>
+      <h1 class="mt-2 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl">Can {model.name} Run on {gpu.name}?</h1>
+    </header>
+    <section class={`verdict-callout rounded-xl p-5 sm:p-7 ${!fits ? "verdict-callout-rose" : ""}`} aria-labelledby="verdict-heading">
+      <p id="verdict-heading" class={`font-mono text-[10px] font-semibold tracking-[0.15em] ${fits ? "text-zinc-100" : "text-red-300"}`}>
+        DIRECT VERDICT · {fits ? "YES" : "NO"} · 40 WORDS
+      </p>
+      <p class="mt-3 max-w-[74ch] text-sm leading-7 text-zinc-200 sm:text-base">{verdict}</p>
+      <p class="mono-metric mt-4 text-xs tabular-nums text-zinc-500">
+        {gpu.name}: {gpu.memoryGb} GiB {gpu.memoryType} · {model.totalParamsB}B total / {model.activeParamsB}B active parameters.
+        {model.totalParamsB > model.activeParamsB && " MoE weight calculations use all total parameters, not the active subset."}
+      </p>
+      <p class="mt-2 text-[11px] text-zinc-500">Formula reviewed <time datetime="2026-12-23">December 23, 2026</time>; listed capacities and runtime needs are approximate.</p>
+      <a href={`/vram/${model.slug}/`} class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-orange-300 transition-colors hover:text-orange-200">{model.name} VRAM guide <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="surface-card mt-7 overflow-hidden rounded-2xl" aria-labelledby="breakdown-heading">
+      <div class="border-b border-white/[0.06] px-5 py-4 sm:px-6">
+        <h2 id="breakdown-heading" class="text-base font-semibold text-white">Memory breakdown</h2>
+        <p class="mt-1 text-xs text-zinc-500">Q4_K_M (4.5-bit), 8,192 context, batch 1, FP16 KV cache, 1.5 GiB runtime overhead.</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[38rem] text-left text-sm">
+          <thead class="bg-white/[0.015] text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+            <tr>
+              <th scope="col" class="px-6 py-4 font-medium">Memory component</th>
+              <th scope="col" class="px-6 py-4 text-right font-medium">Estimated use</th>
+              <th scope="col" class="px-6 py-4 text-right font-medium">GPU VRAM</th>
+              <th scope="col" class="px-6 py-4 text-right font-medium">Remaining / shortfall</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/[0.05]">
+            <tr>
+              <th scope="row" class="px-6 py-4 font-medium text-orange-300">Weights ({model.totalParamsB}B total params)</th>
+              <td class="mono-metric px-6 py-4 text-right font-mono tabular-nums text-zinc-300">{weightsGiB.toFixed(2)} GiB</td>
+              <td class="px-6 py-4 text-right text-zinc-600">—</td>
+              <td class="px-6 py-4 text-right text-zinc-600">—</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-6 py-4 font-medium text-zinc-100">KV cache</th>
+              <td class="mono-metric px-6 py-4 text-right font-mono tabular-nums text-zinc-300">{kvCacheGiB.toFixed(2)} GiB</td>
+              <td class="px-6 py-4 text-right text-zinc-600">—</td>
+              <td class="px-6 py-4 text-right text-zinc-600">—</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-6 py-4 font-medium text-zinc-400">Runtime / CUDA overhead</th>
+              <td class="mono-metric px-6 py-4 text-right font-mono tabular-nums text-zinc-300">{overheadGiB.toFixed(2)} GiB</td>
+              <td class="px-6 py-4 text-right text-zinc-600">—</td>
+              <td class="px-6 py-4 text-right text-zinc-600">—</td>
+            </tr>
+            <tr class="bg-white/[0.025]">
+              <th scope="row" class="px-6 py-4 font-semibold text-white">Total required</th>
+              <td class="mono-metric px-6 py-4 text-right font-mono font-semibold tabular-nums text-white">{totalGiB.toFixed(2)} GiB</td>
+              <td class="mono-metric px-6 py-4 text-right font-mono tabular-nums text-zinc-300">{gpu.memoryGb} GiB</td>
+              <td class={`mono-metric px-6 py-4 text-right font-mono font-semibold tabular-nums ${fits ? "text-white" : "text-red-300"}`}>
+                {fits ? `${(gpu.memoryGb - totalGiB).toFixed(2)} GiB free` : `${(totalGiB - gpu.memoryGb).toFixed(2)} GiB short`}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="px-6 py-4 text-[10px] leading-5 text-zinc-500">
+        Weights = (total parameters × bits per weight × 1.08) in GiB. KV cache uses standard GQA; MLA and hybrid attention can require less memory.
+      </p>
+    </section>
+
+    {!fits && (
+      <section class="verdict-callout verdict-callout-amber mt-5 rounded-xl p-5" aria-labelledby="tips-heading">
+        <h2 id="tips-heading" class="text-base font-semibold text-orange-200">Ways to reduce memory use</h2>
+        <ul class="mt-3 list-inside list-disc space-y-2 text-xs leading-6 text-zinc-300">
+          <li>Quantize to a lower-bit format, such as Q4_K_M or INT4.</li>
+          <li>Reduce context length or concurrent batch size to shrink the KV cache.</li>
+          <li>Split model weights across multiple GPUs when your inference runtime supports it.</li>
+        </ul>
+      </section>
+    )}
+
+    <section class="mt-10" aria-labelledby="nearby-heading">
+      <h2 id="nearby-heading" class="text-xl font-semibold tracking-[-0.025em] text-white">More GPU and model combinations</h2>
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div class="surface-card rounded-xl p-5">
+          <h3 class="text-sm font-semibold text-white">{model.name} on other GPUs</h3>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {otherGpus.map((candidate) => (
+              <a href={`/can-it-run/${candidate.slug}/${model.slug}/`} class="rounded-full border border-white/[0.09] bg-white/[0.035] px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:border-orange-500/35 hover:text-orange-200">{candidate.name}</a>
+            ))}
+          </div>
+        </div>
+        <div class="surface-card rounded-xl p-5">
+          <h3 class="text-sm font-semibold text-white">Other models on {gpu.name}</h3>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {otherModels.map((candidate) => (
+              <a href={`/can-it-run/${gpu.slug}/${candidate.slug}/`} class="rounded-full border border-white/[0.09] bg-white/[0.035] px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:border-orange-500/35 hover:text-orange-200">{candidate.name}</a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10" aria-labelledby="alternatives-heading">
+      <h2 id="alternatives-heading" class="text-xl font-semibold tracking-[-0.025em] text-white">Three smart alternatives to try</h2>
+      <p class="mt-2 text-xs text-zinc-500">Suggested GPUs or smaller models based on the same Q4_K_M, 8K estimate.</p>
+      <div class="mt-4 grid gap-3 md:grid-cols-3">
+        {alternatives.map((alternative) => (
+          <a
+            href={`/can-it-run/${alternative.gpu.slug}/${alternative.model.slug}/`}
+            class="surface-card surface-card-hover rounded-xl p-5"
+          >
+            <p class="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-orange-300">
+              {alternative.sameModelLargerGpu ? "More GPU headroom" : alternative.smallerModelSameGpu ? "Smaller model" : alternative.fitsCandidate ? "Compatible alternative" : "Alternative configuration"}
+            </p>
+            <h3 class="mt-2 text-sm font-semibold text-zinc-100">{alternative.model.name} on {alternative.gpu.name}</h3>
+            <p class="mono-metric mt-2 text-[11px] tabular-nums text-zinc-500">
+              {alternative.estimatedGiB.toFixed(2)} GiB / {alternative.gpu.memoryGb} GiB · {alternative.fitsCandidate ? "fits" : "may require multiple GPUs"}
+            </p>
+            <span class="mt-3 inline-flex text-[11px] font-medium text-zinc-400">Check this combination <span aria-hidden="true" class="ml-1.5">→</span></span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <a class="mt-6 inline-flex items-center gap-2 text-sm font-medium text-zinc-300 transition-colors hover:text-orange-300" href="/tools/vram-calculator/">
+      Adjust context, quantization, and KV cache settings <span aria-hidden="true">→</span>
+    </a>
+    <section class="mt-12" aria-labelledby="faq-heading">
+      <h2 id="faq-heading" class="text-xl font-semibold tracking-[-0.025em] text-white">Compatibility questions</h2>
+      <div class="mt-4 space-y-2">
+        {faqs.map(({ question, answer }) => (
+          <details class="surface-card rounded-xl px-5 py-4">
+            <summary class="cursor-pointer text-sm font-medium text-zinc-100 marker:text-orange-400">{question}</summary>
+            <p class="mt-3 max-w-[74ch] text-xs leading-6 text-zinc-400">{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+</BaseLayout>

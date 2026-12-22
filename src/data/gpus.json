@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "rtx-4060",
+    "name": "RTX 4060",
+    "memoryGb": 8,
+    "memoryType": "GDDR6"
+  },
+  {
+    "slug": "rtx-4090",
+    "name": "RTX 4090",
+    "memoryGb": 24,
+    "memoryType": "GDDR6X"
+  },
+  {
+    "slug": "rtx-5090",
+    "name": "RTX 5090",
+    "memoryGb": 32,
+    "memoryType": "GDDR7"
+  },
+  {
+    "slug": "mac-m4",
+    "name": "Mac M4",
+    "memoryGb": 24,
+    "memoryType": "Unified"
+  },
+  {
+    "slug": "mac-m4-max",
+    "name": "Mac M4 Max",
+    "memoryGb": 64,
+    "memoryType": "Unified"
+  },
+  {
+    "slug": "h100",
+    "name": "H100",
+    "memoryGb": 80,
+    "memoryType": "HBM3"
+  }
+]

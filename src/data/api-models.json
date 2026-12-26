@@ -8,7 +8,7 @@
     "outputPer1M": 10,
     "batchDiscount": 0.5,
     "contextWindow": 128000,
-    "lastVerified": "2026-12-25"
+    "lastVerified": "2026-12-26"
   },
   {
     "slug": "gpt-4o-mini",
@@ -19,7 +19,7 @@
     "outputPer1M": 0.6,
     "batchDiscount": 0.5,
     "contextWindow": 128000,
-    "lastVerified": "2026-12-25"
+    "lastVerified": "2026-12-26"
   },
   {
     "slug": "o3",
@@ -30,7 +30,7 @@
     "outputPer1M": 8,
     "batchDiscount": 0.5,
     "contextWindow": 200000,
-    "lastVerified": "2026-12-25"
+    "lastVerified": "2026-12-26"
   },
   {
     "slug": "claude-sonnet-4",
@@ -41,7 +41,7 @@
     "outputPer1M": 15,
     "batchDiscount": 0.5,
     "contextWindow": 200000,
-    "lastVerified": "2026-12-25"
+    "lastVerified": "2026-12-26"
   },
   {
     "slug": "claude-3-5-haiku",
@@ -52,7 +52,7 @@
     "outputPer1M": 4,
     "batchDiscount": 0.5,
     "contextWindow": 200000,
-    "lastVerified": "2026-12-25"
+    "lastVerified": "2026-12-26"
   },
   {
     "slug": "gemini-2-5-pro",
@@ -63,7 +63,7 @@
     "outputPer1M": 10,
     "batchDiscount": 0.5,
     "contextWindow": 1048576,
-    "lastVerified": "2026-12-25"
+    "lastVerified": "2026-12-26"
   },
   {
     "slug": "gemini-2-5-flash",
